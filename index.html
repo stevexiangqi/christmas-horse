@@ -70,9 +70,9 @@
   .rk-header { display: flex; justify-content: space-between; font-size: 11px; color: #81ecec; padding: 2px 6px 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.15); }
   .rk-scroll { max-height: 560px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .rank-item { display: flex; justify-content: space-between; align-items: center; padding: 5px 6px; border-bottom: 1px dashed rgba(255,255,255,0.12); font-size: 13px; min-height: 28px; gap: 4px; }
-  .rk-col-name { flex: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-  .rk-col-time { flex: 0.9; font-size: 11px; color: #b2bec3; text-align: center; white-space: nowrap; }
-  .rk-col-score { flex: 0.7; font-weight: bold; color: #ffeaa7; text-align: right; white-space: nowrap; }
+  .rk-col-name { flex: 2.0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .rk-col-time { flex: 0.95; font-size: 11px; color: #b2bec3; text-align: center; white-space: nowrap; }
+  .rk-col-score { flex: 0.65; font-weight: bold; color: #ffeaa7; text-align: right; white-space: nowrap; }
   .clr-btn { background: #636e72; color: #fff; font-size: 12px; padding: 6px 8px; margin-top: 8px; width: 100%; }
   .modal-overlay { position: fixed; inset: 0; background: rgba(5, 15, 28, 0.88); display: flex; justify-content: center; align-items: center; z-index: 999; padding: 15px; }
   .modal-box { background: linear-gradient(180deg, #1e3c58 0%, #13283c 100%); border: 3px solid var(--xmas-gold); border-radius: 16px; padding: 18px; max-width: 480px; width: 100%; text-align: center; }
@@ -176,7 +176,7 @@
     </div>
   </div>
 <script>
-const GAS_URL = "https://script.google.com/macros/s/AKfycby9B-oHEmAAE2NET1OAIPnhwWLBJv0n91zQFyG-utOIIZZShACXiUrHFSyYBBvoncaD/exec";
+const GAS_URL = "https://google.com";
 
 
 async function postToGAS(payload) {
@@ -388,6 +388,32 @@ async function confirmAndSaveScore() {
   }
 }
 
+function formatShortTime(raw) {
+  if (!raw) return "--/--";
+  var s = String(raw).trim();
+
+  var d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    var mm = String(d.getMonth() + 1).padStart(2, "0");
+    var dd = String(d.getDate()).padStart(2, "0");
+    var hh = String(d.getHours()).padStart(2, "0");
+    var min = String(d.getMinutes()).padStart(2, "0");
+    return mm + "/" + dd + " " + hh + ":" + min;
+  }
+
+  var zh = s.match(/(\d{1,2})月(\d{1,2})日\s*(上午|下午)?\s*(\d{1,2}):(\d{2})/);
+  if (zh) {
+    var m = zh[1].padStart(2, "0");
+    var day = zh[2].padStart(2, "0");
+    var h = parseInt(zh[4], 10);
+    if (zh[3] === "下午" && h < 12) h += 12;
+    if (zh[3] === "上午" && h === 12) h = 0;
+    return m + "/" + day + " " + String(h).padStart(2, "0") + ":" + zh[5];
+  }
+
+  return s;
+}
+
 async function renderRank() {
   var m = document.getElementById("mode").value;
   document.getElementById("rkTitle").innerText = (m === "60") ? "🏆 1分鐘計分 龍虎榜 (1-50)" : "🏆 自選時間 龍虎榜 (1-50)";
@@ -406,7 +432,7 @@ async function renderRank() {
         var safeName = escapeHTML(it.name);
         h += '<div class="rank-item">' +
              '<span class="rk-col-name" title="' + safeName + '">' + rankLabel + ' <b>' + safeName + '</b></span>' +
-             '<span class="rk-col-time">' + escapeHTML(it.time || "--/--") + '</span>' +
+             '<span class="rk-col-time">' + escapeHTML(formatShortTime(it.time)) + '</span>' +
              '<span class="rk-col-score">' + Number(it.score) + '分</span></div>';
       }
     }
@@ -520,7 +546,6 @@ function hasBlocker(x, y, hx, hy, eList, gList) {
   if (gList.some(function(g) { return g.x === x && g.y === y; })) return true;
   return false;
 }
-
 function findAttacker(hx, hy, eList, gList) {
   var baseRow = Math.max(0, maxRow - 5), minY = baseRow, maxY = baseRow + VROWS + 2;
   for (var i = 0; i < eList.length; i++) {
@@ -584,7 +609,6 @@ cv.addEventListener("pointerdown", function(e) {
   } else {
     playSFX("move");
   }
-
   var killer = findAttacker(horse.x, horse.y, enemies, gifts);
   if (killer) {
     playSFX("over"); document.getElementById("bw").classList.add("shk");
@@ -606,6 +630,7 @@ cv.addEventListener("pointerdown", function(e) {
   if (mvs.length === 0) { playSFX("over"); triggerGameOver("❄️ 雪道全被堵死（無路可走）！"); return; }
   draw();
 });
+
 function playKillAnim(killer, onDone) {
   var start = null, sx = killer.x, sy = killer.y, tx = horse.x, ty = horse.y;
   function step(ts) {
@@ -655,7 +680,6 @@ function drawCartoonHorse(c, cx, cy, r) {
   c.beginPath(); c.arc(cx + r * 0.65, cy - r * 0.46, r * 0.15, 0, Math.PI * 2); c.fill();
   c.restore();
 }
-
 function drawEnemyPiece(c, cx, cy, r, type) {
   c.save();
   c.beginPath(); c.arc(cx, cy + 2, r, 0, Math.PI * 2); c.fillStyle = "rgba(0,0,0,0.28)"; c.fill();
@@ -723,7 +747,6 @@ function draw() {
     var sf = snowflakes[s]; ctx.beginPath(); ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2); ctx.fill();
   }
 }
-
 function snowLoop() {
   for (var i = 0; i < snowflakes.length; i++) {
     var sf = snowflakes[i]; sf.y += sf.vy; sf.x += sf.vx;
